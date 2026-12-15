@@ -1,101 +1,219 @@
 # AGENTS.md
 
 ## Purpose
-This file defines coding, testing, and review expectations for AI coding agents working in this repository. The objective is to maximize first-pass quality and minimize PR rework under strict automated and human review.
 
-## Core Principles
-- Prioritize correctness, security, maintainability, and performance over speed of implementation.
-- Prefer explicit, readable code over clever or compressed code.
-- Assume all code will be reviewed by static analysis, security scanners, and strict tests.
-- Treat every change as production-grade.
+Telegraphy is a Python-based, data-driven story-brief generator for the
+Commuted fiction universe.
 
-## Python Standards
-- Target Python 3.15 syntax and support Python 3.15.2 as the minimum runtime.
-- Use type hints for all public functions, methods, and module-level constants.
-- Avoid Any unless unavoidable; prefer precise types (TypedDict, Protocol, generics, enums). All code must pass `mypy --strict`.
-- Keep functions small and single-purpose.
-- Document non-obvious logic with concise docstrings or comments.
-- Use dataclasses for structured data when appropriate.
-- Avoid hidden side effects; make state transitions explicit.
+Produce correct, secure, maintainable, deterministic, and thoroughly tested
+code that satisfies the repository's automated and human review standards.
 
-## Design & Architecture
-- Follow existing project architecture and patterns; do not introduce new frameworks without strong justification.
-- Keep business logic separate from I/O boundaries (HTTP, DB, filesystem, CLI).
-- Use dependency injection patterns where feasible to improve testability.
-- Preserve backward compatibility unless the task explicitly allows breaking changes.
-- Minimize public API surface area; avoid exposing internals.
+## Engineering Standards
 
-## Security Requirements (Non-Negotiable)
-- Validate and sanitize all external inputs.
-- Never hardcode secrets, tokens, passwords, or private keys.
-- Do not log secrets or sensitive personal data.
-- Use parameterized queries; never build SQL from string concatenation.
-- Avoid unsafe deserialization (`pickle`/`yaml.load` without safe loaders) for untrusted input.
-- Avoid shell execution with interpolated user input. If subprocess is required, use argument lists and strict allowlists.
-- Use least-privilege access patterns for files, network calls, and credentials.
-- Fail securely: explicit errors, safe defaults.
+- Target Python 3.15 with a minimum supported version of Python 3.15.2.
+  Use `.python-version` to match CI.
+- Follow existing architecture, naming conventions, and design patterns.
+- Prefer explicit, readable, single-purpose functions.
+- Use precise type annotations for public functions, methods, and constants.
+  Avoid `Any` unless necessary. All code must pass strict mypy checks.
+- Keep business logic separate from filesystem, CLI, and GUI operations.
+- Make dependencies, state transitions, and side effects explicit.
+- Preserve backward compatibility unless explicitly authorized to change it.
+- Avoid unnecessary dependencies, speculative abstractions, dead code,
+  placeholder implementations, and commented-out legacy code.
+- Document non-obvious decisions and behavior.
+- Avoid redundant I/O, repeated computation, and unnecessary allocations.
+  Optimize measurable bottlenecks.
 
-## Reliability & Error Handling
-- Raise specific exceptions; avoid broad `except Exception` unless re-raising with context.
-- Handle boundary conditions explicitly (empty input, large input, null/None, timeouts, retries).
-- Ensure idempotency where operations may be retried.
-- Include meaningful error messages that aid debugging without leaking sensitive context.
+## Repository-Specific Requirements
 
-## Performance Guidelines
-- Avoid unnecessary allocations, repeated parsing, and redundant I/O.
-- Be mindful of algorithmic complexity; avoid accidental O(n²) behavior on hot paths.
-- Stream large payloads where possible rather than loading everything into memory.
-- Add micro-optimizations only when they improve measurable bottlenecks.
+- Preserve deterministic generation for identical seeds, inputs, and datasets.
+- Preserve `secrets.SystemRandom` for unseeded generation.
+- Keep generation, validation, normalization, rendering, and data loading
+  responsibilities separated.
+- Maintain compatibility between the CLI and GUI.
+- Preserve existing public interfaces and output formats unless a change
+  is explicitly requested.
 
-## Testing Expectations
-- Add or update tests for every functional change.
-- Cover happy paths, edge cases, and failure modes.
-- Prefer deterministic tests; avoid network and time flakiness.
-- Use fixtures/factories to keep tests readable and maintainable.
-- Include regression tests for bug fixes.
-- Aim for strong line and branch coverage in changed code.
+### Dataset Changes
 
-## Quality Gates Before Commit
-Agents should run relevant checks locally before committing (adjust to project tooling):
-- Formatter/linter (e.g., `ruff format`, `ruff check`)
-- Type checks (e.g., `mypy` with strict settings where configured)
-- Tests (e.g., `tox`, or `pytest` including targeted integration tests when touched)
-- Security/static checks if configured in repo
+- Keep dataset files under `telegraphy/story_brief/data/`.
+- Keep each generated field's choices, weights, availability, and rules in
+  its owning JSON file.
+- Share `characters.json` between protagonist and secondary-character
+  selection.
+- Maintain `dataset_layout.FIELD_FILES` as the authoritative file registry.
+- Keep schema validation, normalization, generation, rendering, and output
+  ordering consistent.
+- Update `dataset_version` for material dataset changes.
+- Treat schema and layout changes as explicit compatibility decisions.
 
-If any check fails:
-- Fix root causes rather than suppressing warnings.
-- Do not disable rules without explicit justification in the PR.
+Follow `docs/STORY-BRIEF-MAINTAINER.md` for detailed dataset maintenance
+and field-extension requirements.
 
-## Code Review Readiness
-Before finalizing a change, verify:
-- The implementation is minimal but complete.
-- Naming is clear and domain-accurate.
-- New dependencies are necessary and justified.
-- Docs/comments are updated when behavior changes.
-- Migrations/config changes are included if needed.
+## Security and Reliability
 
-## PR Description Standards
-When preparing PR content, include:
-- What changed and why.
-- Risks and mitigations.
-- Test plan and exact commands run.
-- Any follow-up work intentionally deferred.
+- Validate external inputs and enforce safe defaults.
+- Never hardcode credentials or expose sensitive information in logs,
+  exceptions, or output.
+- Apply least privilege to filesystem access, credentials, and workflows.
+- Preserve dataset path validation, filename sanitization, directory
+  containment, symbolic-link protections, and atomic file writes.
+- Never overwrite existing output without explicit authorization.
+- Use safe deserialization and validated subprocess argument lists.
+- Raise specific exceptions and provide actionable error messages.
+- Never silently swallow exceptions.
+- Handle invalid inputs, boundary conditions, timeouts, and resource
+  failures explicitly.
+- Follow `SECURITY.md` when reporting suspected vulnerabilities.
 
-## Prohibited Shortcuts
-- No placeholder logic in production code (`TODO` in critical paths without issue linkage).
-- No silent exception swallowing.
-- No dead code or commented-out legacy blocks.
-- No speculative abstractions not required by the task.
+## SonarQube Quality Standards
 
-## Agent Behavior
-- Ask clarifying questions when requirements are ambiguous.
-- If assumptions are required, state them explicitly in the PR summary.
-- Prefer small, atomic commits with coherent scope.
-- Keep diffs focused; avoid unrelated refactors.
+Telegraphy uses SonarQube Cloud to assess software quality.
+
+All contributions are expected to meet the following standards.
+
+| Metric | Required target |
+| --- | ---: |
+| Security Rating | A |
+| Reliability Rating | A |
+| Maintainability Rating | A |
+| Coverage | 100% |
+| Duplicated Lines | 0% |
+
+Apply these targets to new code and maintain them across the overall
+codebase.
+
+- Resolve SonarQube issues introduced by the change.
+- Eliminate unnecessary duplication without compromising readability.
+- Cover all executable lines and applicable branches with meaningful tests.
+- Review uncovered conditions and exceptional execution paths.
+- Address root causes of quality findings.
+- Never weaken quality gates, disable analysis rules, introduce exclusions,
+  or suppress findings solely to achieve a passing result.
+- Document legitimate exceptions with a technical justification.
+- Report pre-existing quality deficiencies separately and avoid unrelated
+  remediation outside the requested scope.
+
+A passing local coverage threshold does not establish compliance with
+these targets. Verify SonarQube results when available and explicitly
+identify any unverified metrics.
+
+## Testing Standards
+
+- Add or update tests for every behavioral change.
+- Include regression tests for every bug fix.
+- Cover successful execution, boundary conditions, invalid inputs,
+  and failure modes.
+- Assert meaningful behavior and outcomes.
+- Keep tests deterministic, independent, and repeatable.
+- Use shared fixtures and helpers where they improve clarity.
+- Avoid unnecessary network access, timing dependencies, and fragile mocks.
+- Never weaken assertions or remove valid tests to accommodate a defect.
+
+## Validation
+
+Run commands from the repository root using the project's virtual
+environment.
+
+### Development Setup
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+### Static Analysis and Formatting
+
+```bash
+ruff check .
+ruff format --check .
+mypy telegraphy scripts tests
+```
+
+### Tests and Coverage
+
+Run focused tests during development and the full coverage workflow
+before finalizing code changes.
+
+```bash
+python -m telegraphy.gui.runtime
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m scripts.run_coverage_workflow
+```
+
+On headless Linux, prefix both Python invocations with `xvfb-run -a`,
+as configured in CI.
+
+The coverage workflow must produce `coverage.xml` for SonarQube analysis.
+
+The full test suite can also be run through tox when installed.
+
+```bash
+tox -e py315
+```
+
+### Story-Brief Changes
+
+Run the story-brief suite for changes to its modules, datasets, or tests.
+
+```bash
+pytest -q tests/story_brief
+```
+
+Dataset changes also require both CLI checks.
+
+```bash
+story-brief --lint-dataset
+story-brief --validate-strict --print-only
+```
+
+Resolve failures caused by the change before finalizing it.
+
+## Change Management
+
+- Keep changes focused, minimal, and complete.
+- Avoid unrelated refactoring or formatting changes.
+- Prefer small, coherent commits.
+- Justify new dependencies and architectural changes.
+- Update documentation, configuration, and migration instructions
+  whenever affected.
+- Resolve material ambiguity before implementing consequential changes.
+- State significant assumptions explicitly.
 
 ## Definition of Done
-A task is done only when:
-- Implementation is correct and secure.
-- Tests for changed behavior pass locally.
-- Static analysis and linting issues in changed code are resolved.
-- PR summary clearly explains changes and validation.
+
+Verify each item before declaring a change complete.
+
+- The requested behavior is implemented correctly and securely.
+- Existing behavior and compatibility are preserved where required.
+- Relevant tests and regression tests pass.
+- Ruff linting, formatting, and strict mypy checks pass.
+- Coverage and duplication targets have been addressed.
+- No new unresolved static-analysis or security findings remain.
+- Applicable CI and SonarQube results have been reviewed when available.
+- Documentation and configuration remain accurate.
+- The final diff contains only intentional changes.
+
+Report any failed, skipped, blocked, or unverified checks explicitly.
+Never claim that a check passed without supporting evidence.
+
+## Pull Request Summary
+
+Include the following information in each pull request.
+
+- What changed and why.
+- Significant implementation decisions and assumptions.
+- Risks, mitigations, and compatibility implications.
+- Exact validation commands and their results.
+- Coverage and SonarQube results, when available.
+- Outstanding issues or intentionally deferred work.
+
+## References
+
+- `README.md` — behavior, architecture, and development workflows.
+- `CONTRIBUTING.md` — contribution requirements.
+- `SECURITY.md` — vulnerability reporting.
+- `docs/STORY-BRIEF-MAINTAINER.md` — dataset maintenance.
+- `pyproject.toml` — dependencies and static-analysis configuration.
+- `tox.ini` — test environments and coverage configuration.
+- `sonar-project.properties` — SonarQube configuration.
+- `.github/workflows/build.yml` — authoritative CI workflow.
